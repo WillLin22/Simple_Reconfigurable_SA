@@ -73,6 +73,8 @@ module local_buffer#(
 
     reg [ARRAY_DATA_WIDTH-1:0] local_out [0:DIM-1];
 
+    integer i, j;
+
     always @(posedge clk) begin
         if (!rst_n) begin
             input_count <= {($clog2(MAX_INPUT_NUM)){1'b0}};

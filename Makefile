@@ -35,13 +35,13 @@ $(BUILD_DIR):
 $(FILELIST): $(RTL_SRCS) $(TB_SRCS) | $(BUILD_DIR)
 	@echo "$(CC_YELLOW)Generating filelist: $@$(CC_RESET)"
 	@rm -f $@
-	@for f in $(RTL_SRCS) $(TB_SRCS); do echo $$f >> $@; done
+	@for f in $(RTL_SRCS) $(TB_SRCS); do readlink -f $$f >> $@; done
 
 vcs: $(FILELIST)
 	@echo "$(CC_YELLOW)Compiling with VCS$(CC_RESET)"
-	vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps \
-		-debug_access+all -kdb $(VCS_PLI) -f $(FILELIST) -top $(TOP) -o $(SIMV) \
-		-l $(BUILD_DIR)/vcs.log
+	@cd $(BUILD_DIR) && vcs -full64 -sverilog -ntb_opts uvm-1.2 -timescale=1ns/1ps \
+		-debug_access+all -kdb $(VCS_PLI) -f filelist.f -top $(TOP) -o simv \
+		-l vcs.log
 
 run: vcs
 	@echo "$(CC_CYAN)Running simulation (UVM_TEST=$(UVM_TEST))$(CC_RESET)"
@@ -49,7 +49,7 @@ run: vcs
 
 verdi: vcs
 	@echo "$(CC_GREEN)Opening Verdi with FSDB$(CC_RESET)"
-	verdi -sv -f $(FILELIST) -top $(TOP) -ssf $(FSDB) &
+	@cd $(BUILD_DIR) && verdi -sv -ntb_opts uvm-1.2 -f filelist.f -top $(TOP) -ssf $(notdir $(FSDB)) &
 
 clean:
-	rm -rf $(BUILD_DIR)
+	rm -rf $(BUILD_DIR) csrc simv.daidir vc_hdrs.h verdiLog novas* ucli.key *.log

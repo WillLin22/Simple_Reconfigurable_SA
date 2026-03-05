@@ -77,20 +77,19 @@ module control #(
 
     // COMPUTE结束条件：sharebuffer_valid 拉高 m 次
     assign compute_end = (compute_valid_count >= m_cfg) && (m_cfg != {MKN_WIDTH{1'b0}});
+    assign config_ready = next_state == S_CONFIG;
 
     // =====================================================================
     // Combinational next-state logic
     // =====================================================================
     always @(*) begin
         next_state = state;
-        config_ready = 1'b0;
 
         case (state)
             S_IDLE: begin
                 // IDLE -> CONFIG
                 if (mkn_valid) begin
                     next_state = S_CONFIG;
-                    config_ready = 1'b1; // Indicate we are ready to accept config
                 end
             end
 
@@ -122,7 +121,6 @@ module control #(
                     next_state = S_PRELOAD;
                 end else if (compute_end && mkn_valid) begin
                     next_state = S_CONFIG;
-                    config_ready = 1'b1; // Indicate we are ready to accept new config
                 end else if (compute_end && force_idle) begin
                     next_state = S_IDLE;
                 end else if (compute_end) begin

@@ -102,8 +102,7 @@ module TOP #(
         .data_in(local_in),
         .data_in_valid(local_valid & preload_active),
         .data_in_ready(local_data_ready),
-        .preload_start(preload_active),
-        .preload_ready(preload_ready),
+        .preload_active(preload_active),
         .local_out_0(local_out_0),
         .local_out_1(local_out_1),
         .local_out_2(local_out_2),
@@ -228,6 +227,9 @@ module TOP #(
     // ---------------------------------------------------------------------
     // Control + external ready
     // ---------------------------------------------------------------------
+
+    wire [3:0] control_state;
+
     control #(
         .MKN_WIDTH(MKN_WIDTH)
     ) u_control (
@@ -243,7 +245,7 @@ module TOP #(
         .local_valid(local_valid),
         .sharebuffer_valid(share_out_valid_0),
         .force_idle(1'b0),
-        .state(state),
+        .state(control_state),
         .idle_active(idle_active),
         .config_active(config_active),
         .preload_active(preload_active),
