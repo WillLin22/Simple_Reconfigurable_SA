@@ -35,6 +35,8 @@ $(BUILD_DIR):
 $(FILELIST): $(RTL_SRCS) $(TB_SRCS) | $(BUILD_DIR)
 	@echo "$(CC_YELLOW)Generating filelist: $@$(CC_RESET)"
 	@rm -f $@
+	@echo "+incdir+$(abspath $(TEST_DIR))" >> $@
+	@echo "+incdir+$(abspath $(TEST_DIR))/uvm" >> $@
 	@for f in $(RTL_SRCS) $(TB_SRCS); do readlink -f $$f >> $@; done
 
 vcs: $(FILELIST)
