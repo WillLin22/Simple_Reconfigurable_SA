@@ -1,0 +1,6 @@
+1. 目前来说可以先让乘法器和加法器各一拍且不可流水模拟C = 2，未来引入Lat表示Tiny_LFU的计算延迟，C表示能支持的最大流水
+2. 添加了INPUT_DATA_WIDTH，RESULT_WIDTH等parameter,但是LFU内需要对应修改内积模块
+
+20260305
+1. 目前tiny_lfu是支持全流水的，乘法器和加法器各一拍。目前的一个问题是需要在驱动层面保证每2周期驱动一次tiny_lfu的输入——即每2周期输入一次数据并且valid为1，tiny_lfu才能正确地进行计算。需要在每行引入C_latency参数，在该行activate了之后只有C_latency为0才会valid拉高，并循环加1
+2. 未提供result支持，后续若需支持result需要添加resultbuffer驱动，在lfu接收到share_valid的同时接收result

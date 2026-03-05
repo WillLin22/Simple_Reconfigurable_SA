@@ -1,0 +1,63 @@
+`ifndef TOP_TYPES_SV
+`define TOP_TYPES_SV
+
+class top_matmul_item extends uvm_sequence_item;
+    `uvm_object_utils(top_matmul_item)
+
+    int unsigned a_mat[256][32];
+    int unsigned b_mat[32][8];
+    int unsigned c_exp[256][8];
+
+    function new(string name = "top_matmul_item");
+        super.new(name);
+    endfunction
+
+    function void build_expected();
+        int unsigned acc;
+        for (int i = 0; i < 256; i++) begin
+            for (int j = 0; j < 8; j++) begin
+                acc = 0;
+                for (int k = 0; k < 32; k++) begin
+                    acc = acc + (a_mat[i][k] * b_mat[k][j]);
+                end
+                c_exp[i][j] = acc;
+            end
+        end
+    endfunction
+
+    function void do_copy(uvm_object rhs);
+        top_matmul_item r;
+        if (!$cast(r, rhs)) return;
+        super.do_copy(rhs);
+        for (int i = 0; i < 256; i++) begin
+            for (int k = 0; k < 32; k++) a_mat[i][k] = r.a_mat[i][k];
+        end
+        for (int k = 0; k < 32; k++) begin
+            for (int j = 0; j < 8; j++) b_mat[k][j] = r.b_mat[k][j];
+        end
+        for (int i = 0; i < 256; i++) begin
+            for (int j = 0; j < 8; j++) c_exp[i][j] = r.c_exp[i][j];
+        end
+    endfunction
+endclass
+
+class top_result_beat extends uvm_sequence_item;
+    `uvm_object_utils(top_result_beat)
+
+    int unsigned row_idx;
+    int unsigned vals[8];
+
+    function new(string name = "top_result_beat");
+        super.new(name);
+    endfunction
+
+    function void do_copy(uvm_object rhs);
+        top_result_beat r;
+        if (!$cast(r, rhs)) return;
+        super.do_copy(rhs);
+        row_idx = r.row_idx;
+        for (int j = 0; j < 8; j++) vals[j] = r.vals[j];
+    endfunction
+endclass
+
+`endif

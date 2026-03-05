@@ -1,0 +1,1 @@
+docker exec -it --workdir $PWD eda-env-container /bin/bash
