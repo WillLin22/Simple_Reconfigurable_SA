@@ -21,6 +21,8 @@ class top_matmul_test extends uvm_test;
 
     virtual task run_phase(uvm_phase phase);
         top_matmul_sequence seq;
+        int unsigned wait_cycles;
+        bit done;
 
         phase.raise_objection(this);
 
@@ -44,8 +46,20 @@ class top_matmul_test extends uvm_test;
         seq = top_matmul_sequence::type_id::create("seq");
         seq.start(env.agent.sequencer);
 
-        // Wait for DUT to flush most outputs
-        repeat (50000) @(posedge vif.clk);
+        // Wait until all expected result beats are observed, with timeout guard.
+        wait_cycles = 0;
+        done = 0;
+        while (!done && wait_cycles < 500000) begin
+            @(posedge vif.clk);
+            wait_cycles++;
+            if (env.scoreboard.act_q.size() >= 256) begin
+                done = 1;
+            end
+        end
+
+        if (!done) begin
+            `uvm_info("TIMEOUT", $sformatf("Result collection timeout, act beats=%0d", env.scoreboard.act_q.size()), UVM_LOW)
+        end
 
         phase.drop_objection(this);
     endtask

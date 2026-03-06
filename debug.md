@@ -1,0 +1,13 @@
+ERROR:
+
+Warning:
+1. uvm驱动local的时候间隔一个周期才valid拉高
+2. line0pe的result疑似在valid为0的时候也会使用
+3. DIM参数在很多地方还在用数字8而不是参数
+
+Pass:
+1. localbuffer传输数据与数据转置无问题，pe的local接收无问题
+2. pe的接收对轴无问题，下面pe正确将result传给上面pe，上面pe正确做了乘加操作
+
+TODO:
+resultout按照0-7排列和按照7-0排列会不会对面积等有很大影响？应该不会吧

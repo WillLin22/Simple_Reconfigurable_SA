@@ -53,18 +53,12 @@ module TOP #(
     wire [MKN_WIDTH-1:0] k_cfg;
     wire [MKN_WIDTH-1:0] n_cfg;
 
-    wire local_input_seen;
-    wire share_input_seen;
-
     // Ready policy:
     // - config accepted in IDLE (enters CONFIG in next cycle)
     // - local data accepted only in PRELOAD and local_buffer ready
     // - share data accepted only in COMPUTE and share_buffer ready
     wire local_data_ready;
     wire share_data_ready;
-
-    assign local_input_seen = local_valid;
-    assign share_input_seen = share_valid;
 
     // ---------------------------------------------------------------------
     // local_buffer
@@ -95,6 +89,7 @@ module TOP #(
     wire [$clog2(DIM):0] local_TTL_7;
 
     wire preload_ready;
+    wire preload_end;
 
     local_buffer u_local_buffer (
         .clk(clk),
@@ -103,6 +98,7 @@ module TOP #(
         .data_in_valid(local_valid & preload_active),
         .data_in_ready(local_data_ready),
         .preload_active(preload_active),
+        .preload_end(preload_end),
         .local_out_0(local_out_0),
         .local_out_1(local_out_1),
         .local_out_2(local_out_2),
@@ -150,6 +146,8 @@ module TOP #(
     wire share_out_valid_6;
     wire share_out_valid_7;
 
+    wire compute_end;
+
     share_buffer u_share_buffer (
         .clk(clk),
         .rst_n(rst_n),
@@ -157,6 +155,7 @@ module TOP #(
         .data_in_valid(share_valid & compute_active),
         .data_in_ready(share_data_ready),
         .compute_active(compute_active),
+        .compute_end(compute_end),
         .share_out_0(share_out_0),
         .share_out_1(share_out_1),
         .share_out_2(share_out_2),
@@ -240,16 +239,18 @@ module TOP #(
         .k_in(k_in),
         .n_in(n_in),
         .config_ready(config_ready),
-        .local_input_seen(local_input_seen),
-        .share_input_seen(share_input_seen),
         .local_valid(local_valid),
-        .sharebuffer_valid(share_out_valid_0),
+        .local_ready(local_ready),
+        .share_valid(share_valid),
+        .share_ready(share_ready),
         .force_idle(1'b0),
         .state(control_state),
         .idle_active(idle_active),
         .config_active(config_active),
         .preload_active(preload_active),
+        .lb_preload_end(preload_end),
         .compute_active(compute_active),
+        .sb_compute_end(compute_end),
         .m_cfg(m_cfg),
         .k_cfg(k_cfg),
         .n_cfg(n_cfg)

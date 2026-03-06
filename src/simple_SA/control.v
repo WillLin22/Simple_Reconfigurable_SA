@@ -28,10 +28,10 @@ module control #(
     output wire                     config_ready,
 
     // Stage entry conditions from external side
-    input  wire                     local_input_seen,
-    input  wire                     share_input_seen,
     input  wire                     local_valid,
-    input  wire                     sharebuffer_valid,
+    input  wire                     local_ready,
+    input  wire                     share_valid,
+    input  wire                     share_ready,
 
     // Optional external immediate-return control to IDLE
     input  wire                     force_idle,
@@ -44,6 +44,9 @@ module control #(
     output wire                     config_active,
     output wire                     preload_active,
     output wire                     compute_active,
+
+    input  wire                     lb_preload_end,
+    input  wire                     sb_compute_end,  
 
     // Latched M/K/N values after successful CONFIG entry
     output reg  [MKN_WIDTH-1:0]     m_cfg,
@@ -61,23 +64,14 @@ module control #(
 
     reg [MKN_WIDTH-1:0] preload_valid_count;
     reg [MKN_WIDTH-1:0] compute_valid_count;
-    reg local_valid_d;
-    reg sharebuffer_valid_d;
 
-    wire local_valid_rise;
-    wire sharebuffer_valid_rise;
+    assign config_ready = next_state == S_CONFIG;
+
     wire preload_end;
     wire compute_end;
 
-    assign local_valid_rise = local_valid & ~local_valid_d;
-    assign sharebuffer_valid_rise = sharebuffer_valid & ~sharebuffer_valid_d;
-
-    // PRELOAD结束条件：local_valid 拉高 n 次
-    assign preload_end = (preload_valid_count >= n_cfg) && (n_cfg != {MKN_WIDTH{1'b0}});
-
-    // COMPUTE结束条件：sharebuffer_valid 拉高 m 次
-    assign compute_end = (compute_valid_count >= m_cfg) && (m_cfg != {MKN_WIDTH{1'b0}});
-    assign config_ready = next_state == S_CONFIG;
+    assign preload_end = lb_preload_end && preload_valid_count == n_cfg;
+    assign compute_end = sb_compute_end && compute_valid_count == m_cfg;
 
     // =====================================================================
     // Combinational next-state logic
@@ -97,17 +91,20 @@ module control #(
                 // CONFIG can end at any time.
                 // Prefer progressing to PRELOAD once local data activity is seen.
                 // Optional force back to IDLE for host-side abort.
-                if (local_input_seen) begin
+                if (local_valid) begin
                     next_state = S_PRELOAD;
                 end else if (force_idle) begin
                     next_state = S_IDLE;
+                end else if (mkn_valid) begin
+                    // Allow re-entering CONFIG to update M/K/N if needed
+                    next_state = S_CONFIG;
                 end
             end
 
             S_PRELOAD: begin
                 // PRELOAD <-> COMPUTE
                 // PRELOAD ends when local_valid has risen n times.
-                if (preload_end && share_input_seen) begin
+                if (preload_end && share_valid) begin
                     next_state = S_COMPUTE;
                 end else if (preload_end && force_idle) begin
                     next_state = S_IDLE;
@@ -117,12 +114,14 @@ module control #(
             S_COMPUTE: begin
                 // COMPUTE ends when sharebuffer_valid has risen m times.
                 // Allowed outgoing edges: to PRELOAD, IDLE, CONFIG.
-                if (compute_end && local_input_seen) begin
+                if (compute_end && local_valid) begin
                     next_state = S_PRELOAD;
                 end else if (compute_end && mkn_valid) begin
                     next_state = S_CONFIG;
                 end else if (compute_end && force_idle) begin
                     next_state = S_IDLE;
+                end else if (compute_end && share_valid) begin
+                    next_state = S_COMPUTE;
                 end else if (compute_end) begin
                     next_state = S_IDLE;
                 end
@@ -145,33 +144,27 @@ module control #(
             n_cfg          <= {MKN_WIDTH{1'b0}};
             preload_valid_count <= {MKN_WIDTH{1'b0}};
             compute_valid_count <= {MKN_WIDTH{1'b0}};
-            local_valid_d <= 1'b0;
-            sharebuffer_valid_d <= 1'b0;
         end else begin
             state <= next_state;
 
-            // Rising-edge sampling history
-            local_valid_d <= local_valid;
-            sharebuffer_valid_d <= sharebuffer_valid;
-
             // Latch M/K/N when entering CONFIG.
-            if ((state != S_CONFIG) && (next_state == S_CONFIG)) begin
+            if (mkn_valid && config_ready) begin
                 m_cfg <= m_in;
                 k_cfg <= k_in;
                 n_cfg <= n_in;
             end
 
             // PRELOAD计数：仅在PRELOAD状态统计local_valid上升沿
-            if (next_state != S_PRELOAD) begin
+            if (state != S_PRELOAD) begin
                 preload_valid_count <= {MKN_WIDTH{1'b0}};
-            end else if (local_valid_rise) begin
+            end else if (local_ready && local_valid) begin
                 preload_valid_count <= preload_valid_count + {{(MKN_WIDTH-1){1'b0}}, 1'b1};
             end
 
             // COMPUTE计数：仅在COMPUTE状态统计sharebuffer_valid上升沿
-            if (next_state != S_COMPUTE) begin
+            if (state != S_COMPUTE) begin
                 compute_valid_count <= {MKN_WIDTH{1'b0}};
-            end else if (sharebuffer_valid_rise) begin
+            end else if (share_ready && share_valid) begin
                 compute_valid_count <= compute_valid_count + {{(MKN_WIDTH-1){1'b0}}, 1'b1};
             end
         end

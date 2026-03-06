@@ -224,8 +224,8 @@ module Result_Path #(
     );
 
     assign result_out = {
-        fifo_out_7, fifo_out_6, fifo_out_5, fifo_out_4,
-        fifo_out_3, fifo_out_2, fifo_out_1, fifo_out_0
+        fifo_out_0, fifo_out_1, fifo_out_2, fifo_out_3,
+        fifo_out_4, fifo_out_5, fifo_out_6, fifo_out_7
     };
 
     assign result_out_valid = all_fifo_valid;

@@ -8,6 +8,7 @@
 
 module share_buffer #(
 	parameter FIFO_DEPTH = 64,
+	parameter MKN_WIDTH = 16,
 	parameter DELAY = 4
 )(
 	input  wire         clk,
@@ -20,6 +21,7 @@ module share_buffer #(
 
 	// Compute control interface
 	input  wire          compute_active,
+	output wire    		 compute_end,
 
 	// Output to 8 Line modules
 	output wire [127:0]  share_out_0,
@@ -56,6 +58,8 @@ module share_buffer #(
 	reg [2:0] lane_delay_cnt [0:DIM-1];
 	reg [DIM-1:0] lane_started;
 	reg [DELAY_W-1:0] issue_counter;
+
+	reg fifo_filled; // Indicates if at least once FIFO has received data
 
 	wire all_fifos_empty;
 
@@ -94,6 +98,7 @@ module share_buffer #(
 			for (i = 0; i < DIM; i = i + 1) begin
 				lane_delay_cnt[i] <= i[2:0]; // Initial delay based on lane index
 			end
+			fifo_filled <= 1'b0;
 		end else begin
 			fifo_read_en <= {DIM{1'b0}};
 
@@ -104,6 +109,7 @@ module share_buffer #(
 				for (i = 0; i < DIM; i = i + 1) begin
 					lane_delay_cnt[i] <= i[2:0]; // Initial delay based on lane index
 				end
+				fifo_filled <= 1'b0;
 			end else if(!all_fifos_empty) begin
 				if (issue_counter == {DELAY_W{1'b0}}) begin
 					for (i = 0; i < DIM; i = i + 1) begin
@@ -120,6 +126,7 @@ module share_buffer #(
 							fifo_read_en[i] <= 1'b1;
 						end
 					end
+					fifo_filled <= 1'b1;
 				end
 
 				// Issue pop grants every DELAY cycles.
@@ -150,4 +157,5 @@ module share_buffer #(
 	assign share_out_valid_6 = fifo_read_en[6];
 	assign share_out_valid_7 = fifo_read_en[7];
 
+	assign compute_end = fifo_filled && all_fifos_empty;
 endmodule
