@@ -8,6 +8,7 @@ Warning:
 Pass:
 1. localbuffer传输数据与数据转置无问题，pe的local接收无问题
 2. pe的接收对轴无问题，下面pe正确将result传给上面pe，上面pe正确做了乘加操作
+3. sharebuffer传输时延4周期无问题，当前并未实现全流水无问题
 
 TODO:
 resultout按照0-7排列和按照7-0排列会不会对面积等有很大影响？应该不会吧

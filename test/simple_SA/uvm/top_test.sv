@@ -21,12 +21,67 @@ class top_matmul_test extends uvm_test;
 
     virtual task run_phase(uvm_phase phase);
         top_matmul_sequence seq;
+        int unsigned m_plus;
+        int unsigned k_plus;
+        int unsigned n_plus;
+        int unsigned case_num;
+        int unsigned expected_compared;
         int unsigned wait_cycles;
+        int unsigned result_mode_i;
+        bit has_m;
+        bit has_k;
+        bit has_n;
+        bit result_random_on;
         bit done;
+        bit force_single_size;
+        int unsigned size_m[$];
+        int unsigned size_k[$];
+        int unsigned size_n[$];
+        string result_mode_s;
+        int unsigned global_case_id;
+
+        has_m = $value$plusargs("M=%d", m_plus);
+        has_k = $value$plusargs("K=%d", k_plus);
+        has_n = $value$plusargs("N=%d", n_plus);
+
+        force_single_size = has_m || has_k || has_n;
+        if (!has_m) m_plus = 256;
+        if (!has_k) k_plus = 32;
+        if (!has_n) n_plus = 8;
+
+        if (m_plus < 1) m_plus = 1;
+        if (m_plus > 256) m_plus = 256;
+        if (k_plus < 1) k_plus = 1;
+        if (k_plus > 32) k_plus = 32;
+        if (n_plus < 1) n_plus = 1;
+        if (n_plus > 8) n_plus = 8;
+
+        case_num = 32;
+        void'($value$plusargs("CASE_NUM=%d", case_num));
+        if (case_num < 1) case_num = 1;
+
+        result_random_on = 1'b0;
+        if ($value$plusargs("RESULT_ON=%s", result_mode_s)) begin
+            if ((result_mode_s == "RAND") || (result_mode_s == "RANDOM") || (result_mode_s == "random") || (result_mode_s == "1")) begin
+                result_random_on = 1'b1;
+            end
+        end else if ($value$plusargs("RESULT_ON=%d", result_mode_i)) begin
+            result_random_on = (result_mode_i != 0);
+        end
+
+        if (force_single_size) begin
+            size_m.push_back(m_plus);
+            size_k.push_back(k_plus);
+            size_n.push_back(n_plus);
+        end else begin
+            size_m.push_back(256); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(256); size_k.push_back(16); size_n.push_back(4);
+            size_m.push_back(128); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(64);  size_k.push_back(8);  size_n.push_back(4);
+        end
 
         phase.raise_objection(this);
 
-        // Reset sequence
         vif.rst_n <= 1'b0;
         vif.local_in <= '0;
         vif.share_in <= '0;
@@ -43,22 +98,43 @@ class top_matmul_test extends uvm_test;
         vif.rst_n <= 1'b1;
         repeat (5) @(posedge vif.clk);
 
-        seq = top_matmul_sequence::type_id::create("seq");
-        seq.start(env.agent.sequencer);
+        `uvm_info("TEST_CFG", $sformatf("CASE_NUM=%0d RESULT_ON(random=%0d)", case_num, result_random_on), UVM_LOW)
 
-        // Wait until all expected result beats are observed, with timeout guard.
-        wait_cycles = 0;
-        done = 0;
-        while (!done && wait_cycles < 500000) begin
-            @(posedge vif.clk);
-            wait_cycles++;
-            if (env.scoreboard.act_q.size() >= 256) begin
-                done = 1;
+        global_case_id = 0;
+        expected_compared = 0;
+
+        for (int s = 0; s < size_m.size(); s++) begin
+            `uvm_info("SIZE_CFG", $sformatf("Running size group %0d: M=%0d K=%0d N=%0d", s, size_m[s], size_k[s], size_n[s]), UVM_LOW)
+
+            for (int c = 0; c < case_num; c++) begin
+                seq = top_matmul_sequence::type_id::create($sformatf("seq_s%0d_c%0d", s, c));
+                seq.case_id = global_case_id;
+                seq.cfg_m = size_m[s];
+                seq.cfg_k = size_k[s];
+                seq.cfg_n = size_n[s];
+                seq.result_random_on = result_random_on;
+                seq.start(env.agent.sequencer);
+
+                expected_compared += size_m[s];
+                wait_cycles = 0;
+                done = 0;
+                while (!done && wait_cycles < 800000) begin
+                    @(posedge vif.clk);
+                    wait_cycles++;
+                    if (env.scoreboard.compared_beats >= expected_compared) begin
+                        done = 1;
+                    end
+                end
+
+                if (!done) begin
+                    `uvm_fatal("TIMEOUT",
+                        $sformatf("Case timeout: case=%0d size(M=%0d,K=%0d,N=%0d) compared=%0d expected=%0d",
+                                  global_case_id, size_m[s], size_k[s], size_n[s],
+                                  env.scoreboard.compared_beats, expected_compared))
+                end
+
+                global_case_id++;
             end
-        end
-
-        if (!done) begin
-            `uvm_info("TIMEOUT", $sformatf("Result collection timeout, act beats=%0d", env.scoreboard.act_q.size()), UVM_LOW)
         end
 
         phase.drop_objection(this);

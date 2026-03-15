@@ -24,6 +24,7 @@ module Tiny_LFU#(
     input wire share_in_valid,
     input wire [RESULT_WIDTH-1:0] result_in,
     input wire result_in_valid,
+    output wire result_in_ready, 
     
     // Output side
     output reg [INPUT_DATA_WIDTH - 1:0] data_out,
@@ -31,7 +32,8 @@ module Tiny_LFU#(
     output reg [$clog2(DIM) - 1:0] local_TTL_out,
     output reg share_out_valid,
     output reg [RESULT_WIDTH-1:0] result_out,
-    output reg result_out_valid
+    output reg result_out_valid,
+    input wire result_out_ready
 );
 
     // Local data storage (for preload)
@@ -100,8 +102,8 @@ module Tiny_LFU#(
                                   (local_reg[95:64] * data_in[95:64]) +
                                   (local_reg[127:96] * data_in[127:96]);
                 mult_valid[0] <= 1'b1;
-                result_pipe[0] <= result_in;
-                result_valid_pipe[0] <= result_in_valid;
+                result_pipe[0] <= result_in_valid&&result_in_ready ? result_in : 0; // 如果输入结果有效则累加，否则累加0
+                result_valid_pipe[0] <= 1'b1;
             end else begin
                 mult_valid[0] <= 1'b0;
                 result_valid_pipe[0] <= 1'b0;
@@ -139,17 +141,14 @@ module Tiny_LFU#(
             result_out_valid <= 1'b0;
         end else begin
             if (mult_valid[LAT - 2]) begin
-                // If result_valid_pipe[2] is 1, accumulate; otherwise use just mult result
-                if (result_valid_pipe[LAT - 2]) begin
-                    result_out <= mult_result[LAT - 2] + result_pipe[LAT - 2];
-                end else begin
-                    result_out <= mult_result[LAT - 2];
-                end
+                result_out <= mult_result[LAT - 2] + result_pipe[LAT - 2];
                 result_out_valid <= 1'b1;
             end else begin
                 result_out_valid <= 1'b0;
             end
         end
     end
+
+    assign result_in_ready = share_in_valid;
 
 endmodule

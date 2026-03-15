@@ -19,11 +19,88 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
         end
     endfunction
 
-    task automatic drive_config();
+    task automatic dump_matrix_file(
+        input string path,
+        input string header,
+        input int unsigned rows,
+        input int unsigned cols,
+        input int unsigned data[256][32]
+    );
+        integer fd;
+
+        fd = $fopen(path, "w");
+        if (fd == 0) begin
+            `uvm_fatal("DUMP_OPEN", $sformatf("Cannot open dump file: %s", path))
+        end
+
+        $fdisplay(fd, "%s", header);
+        for (int i = 0; i < rows; i++) begin
+            for (int j = 0; j < cols; j++) begin
+                if (j == (cols - 1)) begin
+                    $fwrite(fd, "%0d", data[i][j]);
+                end else begin
+                    $fwrite(fd, "%0d ", data[i][j]);
+                end
+            end
+            $fwrite(fd, "\n");
+        end
+
+        $fclose(fd);
+    endtask
+
+    task automatic dump_req_files(input top_matmul_item tr);
+        int unsigned a_dump[256][32];
+        int unsigned b_dump[256][32];
+        int unsigned result_dump[256][32];
+        int unsigned expected_dump[256][32];
+        string meta_header;
+        string base_path;
+        string mode_dir;
+        integer fd;
+
+        mode_dir = tr.result_random_on ? "output/result_random_on" : "output/result_random_off";
+        base_path = $sformatf("%s/case_%04d", mode_dir, tr.case_id);
+        meta_header = $sformatf("# case_id=%0d m=%0d k=%0d n=%0d", tr.case_id, tr.m, tr.k, tr.n);
+
+        for (int i = 0; i < tr.m; i++) begin
+            for (int j = 0; j < tr.k; j++) begin
+                a_dump[i][j] = tr.a_mat[i][j];
+            end
+        end
+
+        for (int i = 0; i < tr.k; i++) begin
+            for (int j = 0; j < tr.n; j++) begin
+                b_dump[i][j] = tr.b_mat[i][j];
+            end
+        end
+
+        for (int i = 0; i < tr.m; i++) begin
+            for (int j = 0; j < tr.n; j++) begin
+                result_dump[i][j] = tr.result_in_mat[i][j];
+                expected_dump[i][j] = tr.c_exp[i][j];
+            end
+        end
+
+        dump_matrix_file({base_path, "_A.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.k)}, tr.m, tr.k, a_dump);
+        dump_matrix_file({base_path, "_B.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.k), " cols=", $sformatf("%0d", tr.n)}, tr.k, tr.n, b_dump);
+        dump_matrix_file({base_path, "_result_in.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.n)}, tr.m, tr.n, result_dump);
+        dump_matrix_file({base_path, "_expected_uvm.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.n)}, tr.m, tr.n, expected_dump);
+
+        fd = $fopen({base_path, "_actual_hw.txt"}, "w");
+        if (fd == 0) begin
+            `uvm_fatal("DUMP_OPEN", $sformatf("Cannot open actual dump file: %s_actual_hw.txt", base_path))
+        end
+        $fdisplay(fd, "%s rows=%0d cols=%0d", meta_header, tr.m, tr.n);
+        $fclose(fd);
+    endtask
+
+    task automatic drive_config(input top_matmul_item tr);
+        int unsigned dut_n;
+        dut_n = (tr.n < 8) ? 8 : tr.n;
         vif.config_valid <= 1'b1;
-        vif.m_in <= 16'd256;
-        vif.k_in <= 16'd32;
-        vif.n_in <= 16'd8;
+        vif.m_in <= tr.m[15:0];
+        vif.k_in <= tr.k[15:0];
+        vif.n_in <= dut_n[15:0];
         do @(posedge vif.clk); while (!(vif.config_valid && vif.config_ready));
         vif.config_valid <= 1'b0;
     endtask
@@ -40,7 +117,11 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
                 idx = b * 32 + e;
                 r = idx / 8;
                 c = idx % 8;
-                beat[e*32 +: 32] = tr.b_mat[r][c];
+                if ((r < tr.k) && (c < tr.n)) begin
+                    beat[e*32 +: 32] = tr.b_mat[r][c];
+                end else begin
+                    beat[e*32 +: 32] = '0;
+                end
             end
 
             vif.local_in <= beat;
@@ -48,26 +129,37 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
             do @(posedge vif.clk); while (!(vif.local_valid && vif.local_ready));
             vif.local_valid <= 1'b0;
             vif.local_in <= '0;
-            @(posedge vif.clk);
         end
     endtask
 
     task automatic drive_share_a(input top_matmul_item tr);
         logic [1023:0] beat;
+        logic [255:0] result_beat;
 
-        for (int row = 0; row < 256; row++) begin
+        for (int row = 0; row < tr.m; row++) begin
             beat = '0;
+            result_beat = '0;
             for (int e = 0; e < 32; e++) begin
                 beat[e*32 +: 32] = tr.a_mat[row][e];
             end
+            for (int j = 0; j < 8; j++) begin
+                result_beat[j*32 +: 32] = tr.result_in_mat[row][j];
+            end
 
             vif.share_in <= beat;
+            vif.result_in <= result_beat;
             vif.share_valid <= 1'b1;
-            do @(posedge vif.clk); while (!(vif.share_valid && vif.share_ready));
+            vif.result_in_valid <= 1'b1;
+            do @(posedge vif.clk); while (!((vif.share_valid && vif.share_ready) &&
+                                            (vif.result_in_valid && vif.result_in_ready)));
             vif.share_valid <= 1'b0;
+            vif.result_in_valid <= 1'b0;
             vif.share_in <= '0;
-            @(posedge vif.clk);
+            vif.result_in <= '0;
         end
+
+        vif.result_in_valid <= 1'b0;
+        vif.result_in <= '0;
     endtask
 
     task automatic clear_drive();
@@ -90,11 +182,17 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
         forever begin
             seq_item_port.get_next_item(tr);
 
-            drive_config();
+            req_ap.write(tr);
+            dump_req_files(tr);
+
+            drive_config(tr);
             drive_local_b(tr);
+
             drive_share_a(tr);
 
-            req_ap.write(tr);
+            vif.result_in_valid <= 1'b0;
+            vif.result_in <= '0;
+
             seq_item_port.item_done();
         end
     endtask

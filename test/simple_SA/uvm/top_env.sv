@@ -23,6 +23,7 @@ class top_matmul_env extends uvm_env;
         super.connect_phase(phase);
         agent.driver.req_ap.connect(ref_model.req_imp);
         agent.driver.req_ap.connect(scoreboard.req_imp);
+        agent.driver.req_ap.connect(agent.monitor.req_imp);
         ref_model.exp_ap.connect(scoreboard.exp_imp);
         agent.monitor.ap.connect(scoreboard.act_imp);
     endfunction

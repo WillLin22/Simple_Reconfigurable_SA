@@ -148,11 +148,38 @@ module TOP #(
 
     wire compute_end;
 
+    wire [RESULT_WIDTH-1:0] result_buf_out_0;
+    wire [RESULT_WIDTH-1:0] result_buf_out_1;
+    wire [RESULT_WIDTH-1:0] result_buf_out_2;
+    wire [RESULT_WIDTH-1:0] result_buf_out_3;
+    wire [RESULT_WIDTH-1:0] result_buf_out_4;
+    wire [RESULT_WIDTH-1:0] result_buf_out_5;
+    wire [RESULT_WIDTH-1:0] result_buf_out_6;
+    wire [RESULT_WIDTH-1:0] result_buf_out_7;
+
+    wire result_buf_valid_0;
+    wire result_buf_valid_1;
+    wire result_buf_valid_2;
+    wire result_buf_valid_3;
+    wire result_buf_valid_4;
+    wire result_buf_valid_5;
+    wire result_buf_valid_6;
+    wire result_buf_valid_7;
+    wire result_buf_ready_0;
+    wire result_buf_ready_1;
+    wire result_buf_ready_2;
+    wire result_buf_ready_3;
+    wire result_buf_ready_4;
+    wire result_buf_ready_5;
+    wire result_buf_ready_6;
+    wire result_buf_ready_7;
+    wire result_buf_in_ready;
+
     share_buffer u_share_buffer (
         .clk(clk),
         .rst_n(rst_n),
         .data_in(share_in),
-        .data_in_valid(share_valid & compute_active),
+        .data_in_valid(share_valid & share_ready),
         .data_in_ready(share_data_ready),
         .compute_active(compute_active),
         .compute_end(compute_end),
@@ -172,6 +199,43 @@ module TOP #(
         .share_out_valid_5(share_out_valid_5),
         .share_out_valid_6(share_out_valid_6),
         .share_out_valid_7(share_out_valid_7)
+    );
+
+    result_buffer #(
+        .FIFO_DEPTH(16),
+        .DELAY(4),
+        .RESULT_WIDTH(RESULT_WIDTH)
+    ) u_result_buffer (
+        .clk(clk),
+        .rst_n(rst_n),
+        .data_in(result_in),
+        .data_in_valid(result_in_valid & share_valid & share_ready),
+        .data_in_ready(result_buf_in_ready),
+        .compute_active(compute_active),
+        .result_out_0(result_buf_out_0),
+        .result_out_1(result_buf_out_1),
+        .result_out_2(result_buf_out_2),
+        .result_out_3(result_buf_out_3),
+        .result_out_4(result_buf_out_4),
+        .result_out_5(result_buf_out_5),
+        .result_out_6(result_buf_out_6),
+        .result_out_7(result_buf_out_7),
+        .result_out_valid_0(result_buf_valid_0),
+        .result_out_ready_0(result_buf_ready_0),
+        .result_out_valid_1(result_buf_valid_1),
+        .result_out_ready_1(result_buf_ready_1),
+        .result_out_valid_2(result_buf_valid_2),
+        .result_out_ready_2(result_buf_ready_2),
+        .result_out_valid_3(result_buf_valid_3),
+        .result_out_ready_3(result_buf_ready_3),
+        .result_out_valid_4(result_buf_valid_4),
+        .result_out_ready_4(result_buf_ready_4),
+        .result_out_valid_5(result_buf_valid_5),
+        .result_out_ready_5(result_buf_ready_5),
+        .result_out_valid_6(result_buf_valid_6),
+        .result_out_ready_6(result_buf_ready_6),
+        .result_out_valid_7(result_buf_valid_7),
+        .result_out_ready_7(result_buf_ready_7)
     );
 
     // ---------------------------------------------------------------------
@@ -217,8 +281,18 @@ module TOP #(
         .local_in_valid(array_local_valid),
         .local_TTL(array_local_ttl),
         .share_in_valid(array_share_valid),
-        .result_in(result_in),
-        .result_in_valid({DIM{result_in_valid & result_in_ready}}),
+        .result_in({
+            result_buf_out_0, result_buf_out_1, result_buf_out_2, result_buf_out_3,
+            result_buf_out_4, result_buf_out_5, result_buf_out_6, result_buf_out_7
+        }),
+        .result_in_valid({
+            result_buf_valid_0, result_buf_valid_1, result_buf_valid_2, result_buf_valid_3,
+            result_buf_valid_4, result_buf_valid_5, result_buf_valid_6, result_buf_valid_7
+        }),
+        .result_in_ready({
+            result_buf_ready_0, result_buf_ready_1, result_buf_ready_2, result_buf_ready_3,
+            result_buf_ready_4, result_buf_ready_5, result_buf_ready_6, result_buf_ready_7
+        }),
         .result_out(result_out),
         .result_out_valid(result_out_valid)
     );
@@ -256,11 +330,8 @@ module TOP #(
         .n_cfg(n_cfg)
     );
 
-    assign local_ready = (local_valid & preload_active & local_data_ready);
-    assign share_ready = (share_valid & compute_active & share_data_ready);
-
-    // Requirement: result ready follows share path, and additionally requires
-    // share_buffer line0 valid.
-    assign result_in_ready = compute_active & share_data_ready & share_out_valid_0;
+    assign local_ready = (preload_active & local_data_ready);
+    assign share_ready = (compute_active & share_data_ready & result_buf_in_ready);
+    assign result_in_ready = (compute_active & share_data_ready & result_buf_in_ready);
 
 endmodule

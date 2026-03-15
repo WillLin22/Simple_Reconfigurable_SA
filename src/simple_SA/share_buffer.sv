@@ -64,7 +64,7 @@ module share_buffer #(
 	wire all_fifos_empty;
 
 	assign all_fifos_empty = &fifo_empty;
-	assign data_in_ready = data_in_valid & ~(|fifo_full);
+	assign data_in_ready = ~(|fifo_full);
 	assign fifo_write_en = data_in_valid & data_in_ready;
 
 	genvar gi;

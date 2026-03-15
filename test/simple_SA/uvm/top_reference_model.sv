@@ -17,8 +17,12 @@ class top_reference_model extends uvm_component;
 
     function void write_rmreq(top_matmul_item tr);
         top_result_beat beat;
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < tr.m; i++) begin
             beat = top_result_beat::type_id::create($sformatf("exp_beat_%0d", i));
+            beat.case_id = tr.case_id;
+            beat.m = tr.m;
+            beat.k = tr.k;
+            beat.n = tr.n;
             beat.row_idx = i;
             for (int j = 0; j < 8; j++) begin
                 beat.vals[j] = tr.c_exp[i][j];

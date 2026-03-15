@@ -79,5 +79,5 @@ module simple_fifo #(
             endcase
         end
     end
-    assign read_data = write_allow && empty ? write_data : mem[rd_ptr];
+    assign read_data = mem[rd_ptr];
 endmodule

@@ -33,10 +33,12 @@ module top_tb;
     end
 
     initial begin
-        // FSDB waveform output
-        $fsdbDumpfile("top_matmul.fsdb");
-        $fsdbDumpvars(0, top_tb, "+all");
-        $fsdbDumpon;
+        // FSDB waveform output (disable with +NO_FSDB)
+        if (!$test$plusargs("NO_FSDB")) begin
+            $fsdbDumpfile("top_matmul.fsdb");
+            $fsdbDumpvars(0, top_tb, "+all");
+            $fsdbDumpon;
+        end
     end
 
     initial begin
