@@ -1,8 +1,6 @@
 ERROR:
 
 Warning:
-1. uvm驱动local的时候间隔一个周期才valid拉高
-2. line0pe的result疑似在valid为0的时候也会使用
 3. DIM参数在很多地方还在用数字8而不是参数
 
 Pass:
@@ -12,3 +10,11 @@ Pass:
 
 TODO:
 resultout按照0-7排列和按照7-0排列会不会对面积等有很大影响？应该不会吧
+
+
+ERROR:
+1. Result_buffer需要对应改，该工作还没做
+3. sharebuffer的驱动有问题导致result输出顺序存在冲突
+
+Pass:
+1. localbuffer在单k_mode功能无误

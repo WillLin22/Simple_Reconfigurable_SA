@@ -4,9 +4,9 @@ CC_YELLOW :=
 CC_CYAN   := 
 CC_RESET  := 
 
-SRC_DIR   := src/simple_SA
-TEST_DIR  := test/simple_SA
-BUILD_DIR := build/simple_SA
+SRC_DIR   := src/reconfigurable_SA
+TEST_DIR  := test/reconfigurable_SA
+BUILD_DIR := build/reconfigurable_SA
 
 TOP       ?= top_tb
 UVM_TEST  ?= top_matmul_test
@@ -51,7 +51,7 @@ run: vcs
 	@mkdir -p $(BUILD_DIR)/output/result_random_on $(BUILD_DIR)/output/result_random_off
 	@cd $(BUILD_DIR) && rm -f *.slock && ./simv +UVM_TESTNAME=$(UVM_TEST) $(RUN_PLUSARGS) -l sim.log && chmod -R a+rwX output
 
-verdi: run
+verdi: 
 	@echo "$(CC_GREEN)Opening Verdi with FSDB$(CC_RESET)"
 	@cd $(BUILD_DIR) && test -f $(notdir $(FSDB))
 	@cd $(BUILD_DIR) && verdi -sv -ntb_opts uvm-1.2 -f filelist.f -top $(TOP) -ssf $(notdir $(FSDB)) &
