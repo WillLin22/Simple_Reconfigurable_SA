@@ -54,7 +54,7 @@ run: vcs
 verdi: 
 	@echo "$(CC_GREEN)Opening Verdi with FSDB$(CC_RESET)"
 	@cd $(BUILD_DIR) && test -f $(notdir $(FSDB))
-	@cd $(BUILD_DIR) && verdi -sv -ntb_opts uvm-1.2 -f filelist.f -top $(TOP) -ssf $(notdir $(FSDB)) &
+	@cd $(BUILD_DIR) && verdi -sv -ntb_opts uvm-1.2 -f filelist.f -top $(TOP) -ssf $(notdir $(FSDB))
 
 clean:
 	rm -rf $(BUILD_DIR) csrc simv.daidir vc_hdrs.h verdiLog novas* ucli.key *.log

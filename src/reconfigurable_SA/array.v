@@ -22,6 +22,8 @@ module Array #(
     input wire [8*RESULT_WIDTH-1:0] result_in,
     input wire [7:0] result_in_valid,
     output wire [7:0] result_in_ready, // Ready signals for incoming results
+
+    output wire result_end,
     
     // Output side: 256-bit result (8 x 32-bit)
     output wire [8*RESULT_WIDTH-1:0] result_out,
@@ -300,13 +302,14 @@ module Array #(
     ) result_path_inst (
         .clk(clk), .rst_n(rst_n),
         .result_in_0((k_mode && line_result_valid[3][0]) ? line_result[3][0] : line_result[7][0]), .result_in_valid_0(k_mode ? (line_result_valid[3][0] | line_result_valid[7][0]) : line_result_valid[7][0]),
-        .result_in_1(k_mode ? line_result[3][1] : line_result[7][1]), .result_in_valid_1(k_mode ? line_result_valid[3][1] : line_result_valid[7][1]),
-        .result_in_2(k_mode ? line_result[3][2] : line_result[7][2]), .result_in_valid_2(k_mode ? line_result_valid[3][2] : line_result_valid[7][2]),
-        .result_in_3(k_mode ? line_result[3][3] : line_result[7][3]), .result_in_valid_3(k_mode ? line_result_valid[3][3] : line_result_valid[7][3]),
-        .result_in_4(k_mode ? line_result[3][4] : line_result[7][4]), .result_in_valid_4(k_mode ? line_result_valid[3][4] : line_result_valid[7][4]),
-        .result_in_5(k_mode ? line_result[3][5] : line_result[7][5]), .result_in_valid_5(k_mode ? line_result_valid[3][5] : line_result_valid[7][5]),
-        .result_in_6(k_mode ? line_result[3][6] : line_result[7][6]), .result_in_valid_6(k_mode ? line_result_valid[3][6] : line_result_valid[7][6]),
-        .result_in_7(k_mode ? line_result[3][7] : line_result[7][7]), .result_in_valid_7(k_mode ? line_result_valid[3][7] : line_result_valid[7][7]),
+        .result_in_1((k_mode && line_result_valid[3][1]) ? line_result[3][1] : line_result[7][1]), .result_in_valid_1(k_mode ? (line_result_valid[3][1] | line_result_valid[7][1]) : line_result_valid[7][1]),
+        .result_in_2((k_mode && line_result_valid[3][2]) ? line_result[3][2] : line_result[7][2]), .result_in_valid_2(k_mode ? (line_result_valid[3][2] | line_result_valid[7][2]) : line_result_valid[7][2]),
+        .result_in_3((k_mode && line_result_valid[3][3]) ? line_result[3][3] : line_result[7][3]), .result_in_valid_3(k_mode ? (line_result_valid[3][3] | line_result_valid[7][3]) : line_result_valid[7][3]),
+        .result_in_4((k_mode && line_result_valid[3][4]) ? line_result[3][4] : line_result[7][4]), .result_in_valid_4(k_mode ? (line_result_valid[3][4] | line_result_valid[7][4]) : line_result_valid[7][4]),
+        .result_in_5((k_mode && line_result_valid[3][5]) ? line_result[3][5] : line_result[7][5]), .result_in_valid_5(k_mode ? (line_result_valid[3][5] | line_result_valid[7][5]) : line_result_valid[7][5]),
+        .result_in_6((k_mode && line_result_valid[3][6]) ? line_result[3][6] : line_result[7][6]), .result_in_valid_6(k_mode ? (line_result_valid[3][6] | line_result_valid[7][6]) : line_result_valid[7][6]),
+        .result_in_7((k_mode && line_result_valid[3][7]) ? line_result[3][7] : line_result[7][7]), .result_in_valid_7(k_mode ? (line_result_valid[3][7] | line_result_valid[7][7]) : line_result_valid[7][7]),
+        .all_fifos_empty(result_end),
         .result_out(result_out), .result_out_valid(result_out_valid)
     );
 

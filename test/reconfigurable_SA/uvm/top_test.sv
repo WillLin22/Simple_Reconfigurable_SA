@@ -74,11 +74,11 @@ class top_matmul_test extends uvm_test;
             size_k.push_back(k_plus);
             size_n.push_back(n_plus);
         end else begin
+            size_m.push_back(256); size_k.push_back(32); size_n.push_back(8);
             size_m.push_back(256); size_k.push_back(16); size_n.push_back(4);
             size_m.push_back(256); size_k.push_back(16); size_n.push_back(8);
             size_m.push_back(128); size_k.push_back(32); size_n.push_back(8);
             size_m.push_back(64);  size_k.push_back(16);  size_n.push_back(4);
-            size_m.push_back(256); size_k.push_back(32); size_n.push_back(8);
         end
 
         phase.raise_objection(this);
@@ -116,7 +116,7 @@ class top_matmul_test extends uvm_test;
                 seq.result_random_on = result_random_on;
                 seq.start(env.agent.sequencer);
 
-                expected_compared += size_m[s];
+                expected_compared += (size_n[s] <= 4) ? (size_m[s]/2) : size_m[s];
                 wait_cycles = 0;
                 done = 0;
                 while (!done && wait_cycles < 800000) begin

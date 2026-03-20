@@ -97,7 +97,7 @@ module TOP #(
         .clk(clk),
         .rst_n(rst_n),
         .data_in(local_in),
-        .data_in_valid(local_valid & preload_active),
+        .data_in_valid(local_valid && preload_active),
         .data_in_ready(local_data_ready),
         .k_mode(k_mode),
         .n_mode(n_mode),
@@ -183,7 +183,7 @@ module TOP #(
         .clk(clk),
         .rst_n(rst_n),
         .data_in(share_in),
-        .data_in_valid(share_valid & share_ready),
+        .data_in_valid(share_valid && compute_active),
         .data_in_ready(share_data_ready),
         .k_mode(k_mode),
         .n_mode(n_mode),
@@ -277,6 +277,7 @@ module TOP #(
         share_out_valid_3, share_out_valid_2, share_out_valid_1, share_out_valid_0
     };
 
+    wire  result_end;
     // ---------------------------------------------------------------------
     // Array core
     // ---------------------------------------------------------------------
@@ -301,6 +302,7 @@ module TOP #(
             result_buf_ready_0, result_buf_ready_1, result_buf_ready_2, result_buf_ready_3,
             result_buf_ready_4, result_buf_ready_5, result_buf_ready_6, result_buf_ready_7
         }),
+        .result_end(result_end),
         .result_out(result_out),
         .result_out_valid(result_out_valid)
     );
@@ -333,6 +335,7 @@ module TOP #(
         .lb_preload_end(preload_end),
         .compute_active(compute_active),
         .sb_compute_end(compute_end),
+        .result_end(result_end),
         .m_cfg(m_cfg),
         .k_cfg(k_cfg),
         .n_cfg(n_cfg),

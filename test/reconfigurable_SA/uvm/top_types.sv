@@ -19,7 +19,7 @@ class top_matmul_item extends uvm_sequence_item;
         super.new(name);
     endfunction
 
-    function void build_expected();
+    function void build_expected(int m, int k, int n);
         int unsigned acc;
         for (int i = 0; i < 256; i++) begin
             for (int j = 0; j < 8; j++) begin
@@ -28,6 +28,13 @@ class top_matmul_item extends uvm_sequence_item;
                     acc = acc + (a_mat[i][kk] * b_mat[kk][j]);
                 end
                 c_exp[i][j] = acc;
+            end
+        end
+        if(n <= 4) begin
+            for(int i = 0; i < 128; i++)begin
+                for(int j = 0; j < 8; j++)begin
+                    c_exp[i][j] = c_exp[2*i+j/4][j%4];
+                end
             end
         end
     endfunction

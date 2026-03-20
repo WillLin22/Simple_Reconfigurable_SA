@@ -47,6 +47,7 @@ module control #(
 
     input  wire                     lb_preload_end,
     input  wire                     sb_compute_end,  
+    input  wire                     result_end,
 
     // Latched M/K/N values after successful CONFIG entry
     output reg  [MKN_WIDTH-1:0]     m_cfg,
@@ -76,10 +77,10 @@ module control #(
     wire preload_end;
     wire compute_end;
 
-    assign preload_end = lb_preload_end && preload_valid_count == {!k_mode && !n_mode, 
+    assign preload_end = lb_preload_end && (preload_valid_count == {!k_mode && !n_mode, 
                                                                     k_mode && !n_mode || !k_mode && n_mode,
-                                                                    k_mode && n_mode, 1'b0};
-    assign compute_end = sb_compute_end && compute_valid_count == m_cfg >> {k_mode && n_mode, k_mode && !n_mode || !k_mode && n_mode};
+                                                                    k_mode && n_mode, 1'b0});
+    assign compute_end = sb_compute_end && result_end && (compute_valid_count == (m_cfg >> k_mode));
 
     // =====================================================================
     // Combinational next-state logic

@@ -86,33 +86,24 @@ module Line #(
     // Interconnect wires for results from each PE
     wire [RESULT_WIDTH-1:0] pe_result[DIM-1:0];
     wire pe_result_valid[DIM-1:0];
+
     reg n_mode_counter;
 
-    wire [INPUT_DATA_WIDTH-1:0] pe4_data_in;
-    wire pe4_local_in_valid;
-    wire [$clog2(DIM)-1:0] pe4_local_ttl;
-    wire pe4_share_in_valid;
+    always @(posedge clk) begin
+        if(!rst_n)begin
+            n_mode_counter <= 1'b1;
+        end else begin
+            if(share_in_valid)begin
+                n_mode_counter <= ~n_mode_counter;
+            end
+        end
+    end
     
     // Assign inputs
     assign data_flow[DIM] = data_in;
     assign local_flow_valid[DIM] = local_in_valid;
     assign local_TTL_flow[DIM] = local_TTL;
     assign share_flow_valid[DIM] = share_in_valid;
-
-    assign pe4_data_in = (n_mode && n_mode_counter) ? data_flow[5] : data_flow[4];
-    assign pe4_local_in_valid = (n_mode && n_mode_counter) ? local_flow_valid[5] : local_flow_valid[4];
-    assign pe4_local_ttl = (n_mode && n_mode_counter) ? local_TTL_flow[5] : local_TTL_flow[4];
-    assign pe4_share_in_valid = (n_mode && n_mode_counter) ? share_flow_valid[5] : share_flow_valid[4];
-
-    always @(posedge clk) begin
-        if (!rst_n) begin
-            n_mode_counter <= 1'b1;
-        end else if (!n_mode) begin
-            n_mode_counter <= 1'b1;
-        end else if (share_in_valid) begin
-            n_mode_counter <= ~n_mode_counter;
-        end
-    end
     
     // Instantiate 8 Tiny_LFU modules (indexed 0-7 from right to left)
     // 以下实例化没有办法使用parameter，在修改DIM时只能手动修改
@@ -121,7 +112,7 @@ module Line #(
         .data_in(data_flow[8]), 
         .local_in_valid(local_flow_valid[8]),
         .local_TTL(local_TTL_flow[8]),
-        .share_in_valid(share_flow_valid[8]),
+        .share_in_valid(n_mode ? !n_mode_counter && share_in_valid :share_flow_valid[8]),
         .result_in(result_in_0), .result_in_valid(result_in_valid_0),
         .result_in_ready(result_in_ready_0),
         .data_out(data_flow[7]), 
@@ -181,9 +172,9 @@ module Line #(
     
     Tiny_LFU pe4 (
         .clk(clk), .rst_n(rst_n),
-        .data_in(pe4_data_in), .local_in_valid(pe4_local_in_valid),
-        .local_TTL(pe4_local_ttl),
-        .share_in_valid(pe4_share_in_valid),
+        .data_in(n_mode ? data_in :data_flow[4]), .local_in_valid(local_flow_valid[4]),
+        .local_TTL(local_TTL_flow[4]),
+        .share_in_valid(n_mode ? n_mode_counter && share_in_valid :share_flow_valid[4]),
         .result_in(result_in_4), .result_in_valid(result_in_valid_4),
         .result_in_ready(result_in_ready_4),
         .data_out(data_flow[3]), .local_out_valid(local_flow_valid[3]),
@@ -253,38 +244,5 @@ module Line #(
     assign result_out_valid_5 = pe_result_valid[5];
     assign result_out_valid_6 = pe_result_valid[6];
     assign result_out_valid_7 = pe_result_valid[7];
-
-`ifndef SYNTHESIS
-    reg share_valid_dly_0;
-    reg share_valid_dly_1;
-    reg share_valid_dly_2;
-    reg share_valid_dly_3;
-    reg share_valid_dly_4;
-    reg share_valid_dly_5;
-    reg share_valid_dly_6;
-    reg share_valid_dly_7;
-
-    always @(posedge clk) begin
-        if (!rst_n) begin
-            share_valid_dly_0 <= 1'b0;
-            share_valid_dly_1 <= 1'b0;
-            share_valid_dly_2 <= 1'b0;
-            share_valid_dly_3 <= 1'b0;
-            share_valid_dly_4 <= 1'b0;
-            share_valid_dly_5 <= 1'b0;
-            share_valid_dly_6 <= 1'b0;
-            share_valid_dly_7 <= 1'b0;
-        end else begin
-            share_valid_dly_0 <= share_flow_valid[8];
-            share_valid_dly_1 <= share_flow_valid[7];
-            share_valid_dly_2 <= share_flow_valid[6];
-            share_valid_dly_3 <= share_flow_valid[5];
-            share_valid_dly_4 <= share_flow_valid[4];
-            share_valid_dly_5 <= share_flow_valid[3];
-            share_valid_dly_6 <= share_flow_valid[2];
-            share_valid_dly_7 <= share_flow_valid[1];
-        end
-    end
-`endif
 
 endmodule

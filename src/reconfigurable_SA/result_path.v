@@ -29,6 +29,8 @@ module Result_Path #(
     input wire result_in_valid_5,
     input wire result_in_valid_6,
     input wire result_in_valid_7,
+
+    output wire  all_fifos_empty,
     
     // Output side - 256-bit aggregated result
     output wire [255:0] result_out,
@@ -229,5 +231,6 @@ module Result_Path #(
     };
 
     assign result_out_valid = all_fifo_valid;
+    assign all_fifos_empty = fifo_empty_0 && fifo_empty_1 && fifo_empty_2 && fifo_empty_3 && fifo_empty_4 && fifo_empty_5 && fifo_empty_6 && fifo_empty_7;
 
 endmodule

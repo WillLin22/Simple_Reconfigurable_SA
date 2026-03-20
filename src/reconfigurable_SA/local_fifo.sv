@@ -17,8 +17,8 @@ module local_fifo(
 );
 
 reg [31:0][255:0] buffer;
-reg [3:0] wr_head;
-reg [3:0] rd_head;
+reg [4:0] wr_head;
+reg [4:0] rd_head;
 reg [3:0] size;
 reg [3:0] rd_count;
 

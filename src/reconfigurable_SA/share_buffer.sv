@@ -1,12 +1,10 @@
 // Share Buffer Module - Stores and Distributes Share Data to Lines
 //
-// Reconfigurable behavior summary:
-// 1) k_mode=0,n_mode=0: same as simple_SA behavior.
-// 2) k_mode=1: line0-3 (group A) and line4-7 (group B) are scheduled with
-//    one-cycle phase offset while preserving in-group delay shape.
-// 3) n_mode=1: issue period is doubled (DELAY -> DELAY/2).
-// 4) k_mode=1,n_mode=1: input writes are alternated between group A/B and
-//    each group consumes low/high 512-bit half in turn.
+// Behavior summary:
+// 1) Accept 1024-bit input beats by valid/ready handshake.
+// 2) Split each beat into 8x128-bit lanes and push into 8 FIFOs.
+// 3) In compute_active phase, each lane starts after its own initial delay
+//    (lane index 0..7). Once started, lane pops one word every DELAY cycles.
 
 module share_buffer #(
 	parameter FIFO_DEPTH = 64,
@@ -16,16 +14,18 @@ module share_buffer #(
 	input  wire         clk,
 	input  wire         rst_n,
 
+	// External data input interface
 	input  wire [1023:0] data_in,
 	input  wire          data_in_valid,
 	output wire          data_in_ready,
 
-	input  wire          k_mode,
-	input  wire          n_mode,
-
+	// Compute control interface
 	input  wire          compute_active,
-	output wire    	 compute_end,
+	output wire    		 compute_end,
+	input  wire  		 n_mode,
+	input  wire    	     k_mode,
 
+	// Output to 8 Line modules
 	output wire [127:0]  share_out_0,
 	output wire [127:0]  share_out_1,
 	output wire [127:0]  share_out_2,
@@ -46,108 +46,93 @@ module share_buffer #(
 
 	localparam DIM = 8;
 	localparam integer CNT_W = $clog2(FIFO_DEPTH) + 1;
-	localparam integer PERIOD_N = (DELAY > 1) ? (DELAY/2) : 1;
-	localparam integer SCHED_W = $clog2(DIM * DELAY + 2);
+	localparam integer DELAY_W = (DELAY <= 1) ? 1 : $clog2(DELAY);
 
-	wire [127:0] fifo_read_data [0:DIM-1];
-	wire [DIM-1:0] fifo_full;
-	wire [DIM-1:0] fifo_empty;
+	wire [DIM-1:0][127:0] fifo_read_data;
+	wire [1:0] fifo_full;
+	wire [1:0] fifo_empty;
 	wire [DIM-1:0] fifo_write_ready;
 	wire [CNT_W-1:0] fifo_count [0:DIM-1];
 
-	reg  [DIM-1:0] fifo_write_en;
-	reg  [127:0] fifo_write_data [0:DIM-1];
-	reg  [DIM-1:0] fifo_read_en;
+	wire fifo_write_en;
+	wire [DIM-1:0] fifo_read_en;
 
-	reg [SCHED_W-1:0] lane_cycle_cnt [0:DIM-1];
-
-	reg fifo_filled;
+	reg fifo_filled; // Indicates if at least once FIFO has received data
 
 	wire all_fifos_empty;
-	wire write_handshake;
-	wire kn_mode;
-	wire [SCHED_W-1:0] issue_period;
+
+	wire [1023:0] fifo_data_in = data_in;
+	wire fifo_data_in_valid = data_in_valid;
+	wire fifo_data_in_ready;
+
+	wire [1023:0] fifo_data_out;
+	wire fifo_data_out_valid;
+	wire fifo_data_out_ready;
+
+	share_fifo share_fifo_inst(
+		.clk(clk),
+		.rst_n(rst_n),
+		.data_in(fifo_data_in),
+		.data_in_valid(fifo_data_in_valid),
+		.data_in_ready(fifo_data_in_ready),
+		.k_mode(k_mode),
+		.n_mode(n_mode),
+		.active(compute_active),
+		.data_out(fifo_data_out),
+		.data_out_valid(fifo_data_out_valid),
+		.data_out_ready(fifo_data_out_ready)
+	);
+
+
 
 	assign all_fifos_empty = &fifo_empty;
-	assign kn_mode = k_mode & n_mode;
-	assign issue_period = n_mode ? PERIOD_N[SCHED_W-1:0] : DELAY[SCHED_W-1:0];
+	assign data_in_ready = fifo_data_in_ready;
+	assign fifo_data_out_ready = ~(|fifo_full);
+	assign fifo_write_en = fifo_data_out_valid;
 
-	assign data_in_ready = ~(|fifo_full);
-	assign write_handshake = data_in_valid & data_in_ready;
+	reg [1:0] activate;
+	// DELAY = 4
+	wire [2:0] latency = {!n_mode, n_mode, 1'b0};
+	wire [1:0] fifo_pulse;
 
-	genvar gi;
-	generate
-		for (gi = 0; gi < DIM; gi = gi + 1) begin : GEN_FIFO
-			simple_fifo #(
-				.DATA_WIDTH(128),
-				.DEPTH(FIFO_DEPTH)
-			) u_fifo (
-				.clk(clk),
-				.rst_n(rst_n),
-				.write_en(fifo_write_en[gi]),
-				.write_data(fifo_write_data[gi]),
-				.read_en(fifo_read_en[gi]),
-				.read_data(fifo_read_data[gi]),
-                .clear(!compute_active),
-				.full(fifo_full[gi]),
-				.empty(fifo_empty[gi]),
-				.write_ready(fifo_write_ready[gi]),
-				.count(fifo_count[gi])
-			);
-		end
-	endgenerate
-
-	function [SCHED_W-1:0] lane_start_delay;
-		input integer lane;
-		integer base_lane;
-		begin
-			if (k_mode && (lane >= 4)) begin
-				base_lane = lane - 4;
-			end else begin
-				base_lane = lane;
-			end
-			lane_start_delay = (base_lane * DELAY) + ((k_mode && (lane >= 4)) ? 1 : 0);
-		end
-	endfunction
+	fifo_4_group group0(
+		.clk(clk),
+		.rst_n(rst_n),
+		.data_in(fifo_data_out[511:0]),
+		.wr_en(fifo_write_en),
+		.compute_active(compute_active),
+		.activate(activate[0]),
+		.latency(latency),
+		.data_out(fifo_read_data[3:0]),
+		.data_out_valid(fifo_read_en[3:0]),
+		.all_fifo_empty(fifo_empty[0]),
+		.all_fifo_full(fifo_full[0]),
+		.fifo_pulse_out(fifo_pulse[0])
+	);
+	fifo_4_group group1(
+		.clk(clk),
+		.rst_n(rst_n),
+		.data_in(fifo_data_out[1023:512]),
+		.wr_en(fifo_write_en),
+		.compute_active(compute_active),
+		.activate(k_mode ? activate[1]: fifo_pulse[0]),
+		.latency(latency),
+		.data_out(fifo_read_data[7:4]),
+		.data_out_valid(fifo_read_en[7:4]),
+		.all_fifo_empty(fifo_empty[1]),
+		.all_fifo_full(fifo_full[1]),
+		.fifo_pulse_out(fifo_pulse[1])
+	);
 
 	integer i;
-	always @(*) begin
-		for (i = 0; i < DIM; i = i + 1) begin
-			fifo_write_en[i] = write_handshake;
-			fifo_write_data[i] = data_in[i*128 +: 128];
-		end
-	end
-
 	always @(posedge clk) begin
-		if (!rst_n) begin
-			fifo_read_en <= {DIM{1'b0}};
-			for (i = 0; i < DIM; i = i + 1) begin
-				lane_cycle_cnt[i] <= lane_start_delay(i);
-			end
+		if (!rst_n || !compute_active) begin
+			activate <= '0;
 			fifo_filled <= 1'b0;
 		end else begin
-			fifo_read_en <= {DIM{1'b0}};
-
-			if (write_handshake) begin
+			if(!all_fifos_empty)begin
+				activate <= {activate[0], 1'b1};
 				fifo_filled <= 1'b1;
-			end
-
-			if (!compute_active) begin
-				for (i = 0; i < DIM; i = i + 1) begin
-					lane_cycle_cnt[i] <= lane_start_delay(i);
-				end
-				fifo_filled <= 1'b0;
-			end else if (!all_fifos_empty) begin
-				for (i = 0; i < DIM; i = i + 1) begin
-					if (lane_cycle_cnt[i] == 0) begin
-						if (!fifo_empty[i]) begin
-							fifo_read_en[i] <= 1'b1;
-							lane_cycle_cnt[i] <= issue_period - 1'b1;
-						end
-					end else begin
-						lane_cycle_cnt[i] <= lane_cycle_cnt[i] - 1'b1;
-					end
-				end
 			end
 		end
 	end

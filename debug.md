@@ -14,7 +14,10 @@ resultout按照0-7排列和按照7-0排列会不会对面积等有很大影响�
 
 ERROR:
 1. Result_buffer需要对应改，该工作还没做
-3. sharebuffer的驱动有问题导致result输出顺序存在冲突
+2. k_mode在result没传完前关闭导致接线错误
+
+Warning:
+share buffer:fifo没写满时停逻辑
 
 Pass:
 1. localbuffer在单k_mode功能无误

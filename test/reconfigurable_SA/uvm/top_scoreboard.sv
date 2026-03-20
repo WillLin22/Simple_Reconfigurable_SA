@@ -112,7 +112,14 @@ class top_matmul_scoreboard extends uvm_component;
         end
         req = req_by_case[exp_b.case_id];
 
-        for (int j = 0; j < exp_b.n; j++) begin
+        // `uvm_info("MATMUL_ROW_COMP", $sformatf({
+            // "\n",
+            // "Expected row: %s\n",
+            // "Actual row  : %s"
+        // }, 
+        // format_row_vals(exp_b, 8),
+        // format_row_vals(act_b, 8)), UVM_LOW);
+        for (int j = 0; j < 8; j++) begin
             if (exp_b.vals[j] !== act_b.vals[j]) begin
                 `uvm_fatal("MATMUL_ROW_MISMATCH",
                     $sformatf({
@@ -124,8 +131,8 @@ class top_matmul_scoreboard extends uvm_component;
                         "This element is A row[%0d] dot B column[%0d]"
                     },
                     exp_b.case_id, exp_b.row_idx, j,
-                    format_row_vals(exp_b, exp_b.n),
-                    format_row_vals(act_b, exp_b.n),
+                    format_row_vals(exp_b, 8),
+                    format_row_vals(act_b, 8),
                     exp_b.row_idx, exp_b.k, format_a_row(req, exp_b.row_idx),
                     j, (exp_b.k == 0) ? 0 : (exp_b.k - 1), format_b_col(req, j),
                     exp_b.row_idx, j))
