@@ -4,9 +4,17 @@ CC_YELLOW :=
 CC_CYAN   := 
 CC_RESET  := 
 
-SRC_DIR   := src/reconfigurable_SA
-TEST_DIR  := test/reconfigurable_SA
-BUILD_DIR := build/reconfigurable_SA
+SRC_DIR   := src/simple_SA
+TEST_DIR  := test/simple_SA
+BUILD_DIR := build/simple_SA
+
+ifndef TEST_SIMPLE
+	SRC_DIR   := src/reconfigurable_SA
+	TEST_DIR  := test/reconfigurable_SA
+	BUILD_DIR := build/reconfigurable_SA
+endif
+
+
 
 TOP       ?= top_tb
 UVM_TEST  ?= top_matmul_test
