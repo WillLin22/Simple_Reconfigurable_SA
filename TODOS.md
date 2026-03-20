@@ -1,1 +1,1 @@
-1. 当前simplesa的sharefifo深度是64但reconfigurable的是256，测面积功耗等信息前需要先平衡这些并处理掉fifo满不会停止写的小bug（疑似是在满的时候会丢包）
+resultbuffer的改良还未进行

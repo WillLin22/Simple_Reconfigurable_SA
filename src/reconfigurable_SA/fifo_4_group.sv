@@ -13,7 +13,7 @@ module fifo_4_group(
     output wire [511:0]     data_out,
     output wire [3:0]       data_out_valid,
     output wire             all_fifo_empty,
-    output wire             all_fifo_full
+    output wire             some_fifo_full
 );
 
     wire fifo_write_en = wr_en;
@@ -29,7 +29,7 @@ module fifo_4_group(
         for (gi = 0; gi < 4; gi = gi + 1) begin : GEN_FIFO
             simple_fifo #(
                 .DATA_WIDTH(128),
-                .DEPTH(256)
+                .DEPTH(64)
             ) u_fifo (
                 .clk(clk),
                 .rst_n(rst_n),
@@ -103,19 +103,13 @@ module fifo_4_group(
 		end
 	end
 
-    // genvar gi;
-    // generate
-    //     for(gi = 0; gi < 4; gi = gi + 1)begin : GEN_FOR
-    //         assign lane_started[gi] = lane_delay_cnt[gi] == '0;
-    //     end
-    // endgenerate
     assign data_out_valid = fifo_read_en;
     generate
         for (gi = 0; gi < 4; gi = gi + 1) begin : GEN_DATA_OUT
             assign data_out[gi*128 +: 128] = fifo_read_data[gi];
         end
     endgenerate
-    assign all_fifo_full =  &fifo_full;
+    assign some_fifo_full =  |fifo_full;
     assign all_fifo_empty = &fifo_empty;
     assign fifo_pulse_out = fifo_pulse_cnt == 1 && lane_counter == 0 || fifo_pulse_cnt == '0;
 

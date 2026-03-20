@@ -49,7 +49,7 @@ module share_buffer #(
 	localparam integer DELAY_W = (DELAY <= 1) ? 1 : $clog2(DELAY);
 
 	wire [DIM-1:0][127:0] fifo_read_data;
-	wire [1:0] fifo_full;
+	wire [1:0] some_fifo_full;
 	wire [1:0] fifo_empty;
 	wire [DIM-1:0] fifo_write_ready;
 	wire [CNT_W-1:0] fifo_count [0:DIM-1];
@@ -87,8 +87,8 @@ module share_buffer #(
 
 	assign all_fifos_empty = &fifo_empty;
 	assign data_in_ready = fifo_data_in_ready;
-	assign fifo_data_out_ready = ~(|fifo_full);
-	assign fifo_write_en = fifo_data_out_valid;
+	assign fifo_data_out_ready = ~(|some_fifo_full);
+	assign fifo_write_en = fifo_data_out_valid && fifo_data_out_ready;
 
 	reg [1:0] activate;
 	// DELAY = 4
@@ -106,7 +106,7 @@ module share_buffer #(
 		.data_out(fifo_read_data[3:0]),
 		.data_out_valid(fifo_read_en[3:0]),
 		.all_fifo_empty(fifo_empty[0]),
-		.all_fifo_full(fifo_full[0]),
+		.some_fifo_full(some_fifo_full[0]),
 		.fifo_pulse_out(fifo_pulse[0])
 	);
 	fifo_4_group group1(
@@ -120,7 +120,7 @@ module share_buffer #(
 		.data_out(fifo_read_data[7:4]),
 		.data_out_valid(fifo_read_en[7:4]),
 		.all_fifo_empty(fifo_empty[1]),
-		.all_fifo_full(fifo_full[1]),
+		.some_fifo_full(some_fifo_full[1]),
 		.fifo_pulse_out(fifo_pulse[1])
 	);
 

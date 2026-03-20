@@ -87,7 +87,7 @@ class top_matmul_test extends uvm_test;
         end
 
         log_path = "../../data/simple_SA_test_report.log";
-        fd = $fopen(log_path, "a");
+        fd = $fopen(log_path, "w");
         if (fd == 0) begin
             `uvm_fatal("LOG_OPEN", $sformatf("Cannot open log file: %s", log_path))
         end

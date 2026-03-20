@@ -34,8 +34,8 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
         for (int i = 0; i < 256; i++) begin
             for (int k = 0; k < 32; k++) begin
                 if ((i < cfg_m) && (k < cfg_k)) begin
-                    // req.a_mat[i][k] = $urandom_range(0, 16'h00ff);
-                    req.a_mat[i][k] = r1;
+                    req.a_mat[i][k] = $urandom_range(0, 16'h00ff);
+                    // req.a_mat[i][k] = r1;
                     r1 = r1 + 1;
                 end else begin
                     req.a_mat[i][k] = 0;
@@ -45,8 +45,8 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
         for (int k = 0; k < 32; k++) begin
             for (int j = 0; j < 8; j++) begin
                 if ((k < cfg_k) && (j < cfg_n)) begin
-                    // req.b_mat[k][j] = $urandom_range(0, 16'h00ff);
-                    req.b_mat[k][j] = r2;
+                    req.b_mat[k][j] = $urandom_range(0, 16'h00ff);
+                    // req.b_mat[k][j] = r2;
                     r2 = r2 + 1;
                 end else begin
                     req.b_mat[k][j] = 0;

@@ -58,7 +58,7 @@ end
 assign full = size[2];
 assign rd_step = {double_mode, !double_mode};
 assign wr_update = data_in_ready && data_in_valid;
-assign rd_update = double_mode ? rd_counter : (data_out_valid && data_out_ready);
+assign rd_update = double_mode ? rd_counter && data_out_valid && data_out_ready : (data_out_valid && data_out_ready);
 
 assign data_in_ready = active && data_in_valid && !full;
 assign data_out = double_mode ? data_out_knmode : data_out_normal;
