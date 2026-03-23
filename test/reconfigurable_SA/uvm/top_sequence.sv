@@ -22,6 +22,7 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
     virtual task body();
         int r1 = 1;
         int r2 = 1;
+        int r3 = 1;
         top_matmul_item req;
         req = top_matmul_item::type_id::create("req");
 
@@ -58,6 +59,8 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
             for (int j = 0; j < 8; j++) begin
                 if ((i < cfg_m) && result_random_on) begin
                     req.result_in_mat[i][j] = $urandom();
+                    // req.result_in_mat[i][j] = r3;
+                    r3 = r3 + 1;
                 end else begin
                     req.result_in_mat[i][j] = 0;
                 end

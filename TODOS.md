@@ -1,1 +1,0 @@
-resultbuffer的改良还未进行

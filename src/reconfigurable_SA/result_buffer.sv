@@ -51,7 +51,7 @@ module result_buffer #(
 	wire fifo_write_en;
 	wire [DIM-1:0] fifo_read_en;
 
-	assign data_in_ready = compute_active & ~(|fifo_full);
+	assign data_in_ready = compute_active & ~(|fifo_full) && data_in_valid;
 	assign fifo_write_en = data_in_valid & data_in_ready;
 
 	genvar gi;

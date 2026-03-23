@@ -215,7 +215,7 @@ module TOP #(
         .clk(clk),
         .rst_n(rst_n),
         .data_in(result_in),
-        .data_in_valid(result_in_valid & share_valid & share_ready),
+        .data_in_valid(result_in_valid),
         .data_in_ready(result_buf_in_ready),
         .compute_active(compute_active),
         .result_out_0(result_buf_out_0),
