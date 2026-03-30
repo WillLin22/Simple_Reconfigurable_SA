@@ -24,7 +24,7 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
         input string header,
         input int unsigned rows,
         input int unsigned cols,
-        input int unsigned data[256][32]
+        input int unsigned data[1024][32]
     );
         integer fd;
 
@@ -49,10 +49,10 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
     endtask
 
     task automatic dump_req_files(input top_matmul_item tr);
-        int unsigned a_dump[256][32];
-        int unsigned b_dump[256][32];
-        int unsigned result_dump[256][32];
-        int unsigned expected_dump[256][32];
+        int unsigned a_dump[1024][32];
+        int unsigned b_dump[1024][32];
+        int unsigned result_dump[1024][32];
+        int unsigned expected_dump[1024][32];
         string meta_header;
         string base_path;
         string mode_dir;

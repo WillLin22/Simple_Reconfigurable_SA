@@ -79,11 +79,22 @@ class top_matmul_test extends uvm_test;
             size_k.push_back(k_plus);
             size_n.push_back(n_plus);
         end else begin
+            size_m.push_back(1024); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(1024); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(1024); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(1024); size_k.push_back(16); size_n.push_back(4);
             size_m.push_back(256); size_k.push_back(32); size_n.push_back(8);
             size_m.push_back(256); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(256); size_k.push_back(32); size_n.push_back(4);
             size_m.push_back(256); size_k.push_back(16); size_n.push_back(4);
             size_m.push_back(128); size_k.push_back(32); size_n.push_back(8);
-            size_m.push_back(64);  size_k.push_back(16);  size_n.push_back(4);
+            size_m.push_back(128); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(128); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(128); size_k.push_back(16); size_n.push_back(4);
+            size_m.push_back(64); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(64); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(64); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(64); size_k.push_back(16); size_n.push_back(4);
         end
 
         log_path = "../../data/reconfigurable_SA_test_report.log";

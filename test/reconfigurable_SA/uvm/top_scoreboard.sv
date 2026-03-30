@@ -145,7 +145,7 @@ class top_matmul_scoreboard extends uvm_component;
         if ((exp_b.row_idx + 1) == exp_b.m) begin
             passed_cases++;
             if (pending_cases > 0) pending_cases--;
-            `uvm_info("CASE_PASS", $sformatf("case=%0d passed (M=%0d K=%0d N=%0d)", exp_b.case_id, exp_b.m, exp_b.k, exp_b.n), UVM_LOW)
+            `uvm_info("CASE_PASS", $sformatf("case=%0d passed (M=%0d K=%0d N=%0d)", exp_b.case_id, exp_b.n > 4 ? exp_b.m : exp_b.m*2, exp_b.k, exp_b.n), UVM_LOW)
         end
     endfunction
 

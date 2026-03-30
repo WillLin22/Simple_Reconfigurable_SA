@@ -50,12 +50,12 @@ class top_matmul_test extends uvm_test;
         has_n = $value$plusargs("N=%d", n_plus);
 
         force_single_size = has_m || has_k || has_n;
-        if (!has_m) m_plus = 256;
+        if (!has_m) m_plus = 1024;
         if (!has_k) k_plus = 32;
         if (!has_n) n_plus = 8;
 
         if (m_plus < 1) m_plus = 1;
-        if (m_plus > 256) m_plus = 256;
+        if (m_plus > 1024) m_plus = 1024;
         if (k_plus < 1) k_plus = 1;
         if (k_plus > 32) k_plus = 32;
         if (n_plus < 1) n_plus = 1;
@@ -79,11 +79,23 @@ class top_matmul_test extends uvm_test;
             size_k.push_back(k_plus);
             size_n.push_back(n_plus);
         end else begin
+            size_m.push_back(1024); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(1024); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(1024); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(1024); size_k.push_back(16); size_n.push_back(4);
             size_m.push_back(256); size_k.push_back(32); size_n.push_back(8);
             size_m.push_back(256); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(256); size_k.push_back(32); size_n.push_back(4);
             size_m.push_back(256); size_k.push_back(16); size_n.push_back(4);
             size_m.push_back(128); size_k.push_back(32); size_n.push_back(8);
-            size_m.push_back(64);  size_k.push_back(16);  size_n.push_back(4);
+            size_m.push_back(128); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(128); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(128); size_k.push_back(16); size_n.push_back(4);
+            size_m.push_back(64); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(64); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(64); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(64); size_k.push_back(16); size_n.push_back(4);
+
         end
 
         log_path = "../../data/simple_SA_test_report.log";

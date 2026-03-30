@@ -13,7 +13,7 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
     function new(string name = "top_matmul_sequence");
         super.new(name);
         case_id = 0;
-        cfg_m = 256;
+        cfg_m = 1024;
         cfg_k = 32;
         cfg_n = 8;
         result_random_on = 0;
@@ -29,7 +29,7 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
         req.n = cfg_n;
         req.result_random_on = result_random_on;
 
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int k = 0; k < 32; k++) begin
                 if ((i < cfg_m) && (k < cfg_k)) begin
                     req.a_mat[i][k] = $urandom_range(0, 16'h00FF);
@@ -49,7 +49,7 @@ class top_matmul_sequence extends uvm_sequence#(top_matmul_item);
             end
         end
 
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int j = 0; j < 8; j++) begin
                 if ((i < cfg_m) && result_random_on) begin
                     req.result_in_mat[i][j] = $urandom();

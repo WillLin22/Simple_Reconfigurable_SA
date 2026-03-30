@@ -24,7 +24,7 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
         input string header,
         input int unsigned rows,
         input int unsigned cols,
-        input int unsigned data[256][32]
+        input int unsigned data[1024][32]
     );
         integer fd;
 
@@ -49,10 +49,10 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
     endtask
 
     task automatic dump_req_files(input top_matmul_item tr);
-        int unsigned a_dump[256][32];
-        int unsigned b_dump[256][32];
-        int unsigned result_dump[256][32];
-        int unsigned expected_dump[256][32];
+        int unsigned a_dump[1024][32];
+        int unsigned b_dump[1024][32];
+        int unsigned result_dump[1024][32];
+        int unsigned expected_dump[1024][32];
         string meta_header;
         string base_path;
         string mode_dir;
@@ -74,7 +74,7 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
             end
         end
 
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int j = 0; j < 8; j++) begin
                 result_dump[i][j] = tr.result_in_mat[i][j];
                 expected_dump[i][j] = tr.c_exp[i][j];
@@ -83,8 +83,8 @@ class top_matmul_driver extends uvm_driver#(top_matmul_item);
 
         dump_matrix_file({base_path, "_A.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.k)}, tr.m, tr.k, a_dump);
         dump_matrix_file({base_path, "_B.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.k), " cols=", $sformatf("%0d", tr.n)}, tr.k, tr.n, b_dump);
-        dump_matrix_file({base_path, "_result_in.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.n)}, 256, 8, result_dump);
-        dump_matrix_file({base_path, "_expected_uvm.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.n)}, 256, 8, expected_dump);
+        dump_matrix_file({base_path, "_result_in.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.n)}, 1024, 8, result_dump);
+        dump_matrix_file({base_path, "_expected_uvm.txt"}, {meta_header, " rows=", $sformatf("%0d", tr.m), " cols=", $sformatf("%0d", tr.n)}, 1024, 8, expected_dump);
 
         fd = $fopen({base_path, "_actual_hw.txt"}, "w");
         if (fd == 0) begin

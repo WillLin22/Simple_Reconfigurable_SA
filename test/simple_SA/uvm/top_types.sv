@@ -10,10 +10,10 @@ class top_matmul_item extends uvm_sequence_item;
     int unsigned n;
     bit result_random_on;
 
-    int unsigned a_mat[256][32];
+    int unsigned a_mat[1024][32];
     int unsigned b_mat[32][8];
-    int unsigned result_in_mat[256][8];
-    int unsigned c_exp[256][8];
+    int unsigned result_in_mat[1024][8];
+    int unsigned c_exp[1024][8];
 
     function new(string name = "top_matmul_item");
         super.new(name);
@@ -21,7 +21,7 @@ class top_matmul_item extends uvm_sequence_item;
 
     function void build_expected();
         int unsigned acc;
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int j = 0; j < 8; j++) begin
                 acc = result_in_mat[i][j];
                 for (int kk = 0; kk < 32; kk++) begin
@@ -41,16 +41,16 @@ class top_matmul_item extends uvm_sequence_item;
         k = r.k;
         n = r.n;
         result_random_on = r.result_random_on;
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int k = 0; k < 32; k++) a_mat[i][k] = r.a_mat[i][k];
         end
         for (int k = 0; k < 32; k++) begin
             for (int j = 0; j < 8; j++) b_mat[k][j] = r.b_mat[k][j];
         end
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int j = 0; j < 8; j++) result_in_mat[i][j] = r.result_in_mat[i][j];
         end
-        for (int i = 0; i < 256; i++) begin
+        for (int i = 0; i < 1024; i++) begin
             for (int j = 0; j < 8; j++) c_exp[i][j] = r.c_exp[i][j];
         end
     endfunction
