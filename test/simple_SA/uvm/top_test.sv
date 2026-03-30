@@ -95,6 +95,10 @@ class top_matmul_test extends uvm_test;
             size_m.push_back(64); size_k.push_back(16); size_n.push_back(8);
             size_m.push_back(64); size_k.push_back(32); size_n.push_back(4);
             size_m.push_back(64); size_k.push_back(16); size_n.push_back(4);
+            size_m.push_back(32); size_k.push_back(32); size_n.push_back(8);
+            size_m.push_back(32); size_k.push_back(16); size_n.push_back(8);
+            size_m.push_back(32); size_k.push_back(32); size_n.push_back(4);
+            size_m.push_back(32); size_k.push_back(16); size_n.push_back(4);
 
         end
 
